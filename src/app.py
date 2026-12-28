@@ -27,8 +27,8 @@ fun = load("funnel.json")
 
 c1, c2, c3, c4 = st.columns(4)
 c1.metric("Low-carbon share difference", f"{exp['difference_pp']:+.2f} pp",
-          help=f"Bootstrap 95% CI {exp['bootstrap_ci_pp']} pp")
-c2.metric("CUPED variance cut", f"{exp['cuped_variance_reduction_pct']}%")
+          help=f"95% CI over days {exp['day_bootstrap_ci_pp']} pp")
+c2.metric("Difference the forecast did not show", f"{exp['intensity_diff_forecast_adjusted_gco2_kwh']} gCO2/kWh")
 c3.metric("Mean intensity, pre", f"{exp['mean_actual_pre_gco2_kwh']} gCO2/kWh")
 c4.metric("Mean intensity, post", f"{exp['mean_actual_post_gco2_kwh']} gCO2/kWh")
 
