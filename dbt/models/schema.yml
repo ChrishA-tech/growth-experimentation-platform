@@ -1,17 +1,19 @@
 version: 2
 models:
   - name: stg_events
-    description: Typed, deduplicated product events from the Pub/Sub topic.
+    description: Typed live UK carbon intensity half-hourly observations.
     columns:
-      - name: user_id
-        tests: [not_null]
-      - name: variant
-        tests:
-          - accepted_values: {values: ["control", "treatment"]}
-  - name: funnel_by_variant
-    description: Growth funnel (activation/retention/expansion) per experiment arm.
-    columns:
-      - name: variant
+      - name: obs_id
         tests: [not_null, unique]
-      - name: activation_rate
+      - name: period
+        tests:
+          - accepted_values: {values: ["pre", "post"]}
+      - name: actual_gco2_kwh
+        tests: [not_null]
+  - name: funnel_by_variant
+    description: Threshold funnel per observational period (pre/post).
+    columns:
+      - name: period
+        tests: [not_null, unique]
+      - name: actual_low_rate
         tests: [not_null]

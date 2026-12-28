@@ -1,27 +1,18 @@
--- Acquisition -> activation -> retention -> expansion funnel by experiment variant.
-with ev as (select * from {{ ref('stg_events') }}),
-flags as (
-    select
-        user_id,
-        max(variant) as variant,
-        max(case when event_type = 'signup'       then 1 else 0 end) as signed_up,
-        max(case when event_type = 'activation'   then 1 else 0 end) as activated,
-        max(case when event_type = 'retention_d7' then 1 else 0 end) as retained,
-        max(case when event_type = 'expansion'    then 1 else 0 end) as expanded,
-        sum(revenue) as revenue
-    from ev
-    group by user_id
-)
+-- Threshold funnel by observational period (pre/post). Filename kept from the
+-- earlier variant funnel so existing references do not break; the grouping is
+-- now the live pre/post period, not an experiment arm.
+with ev as (select * from {{ ref('stg_events') }})
 select
-    variant,
-    count(*)                                             as signups,
-    sum(activated)                                       as activated,
-    sum(retained)                                        as retained_d7,
-    sum(expanded)                                        as expanded,
-    round(sum(activated) * 1.0 / count(*), 4)            as activation_rate,
-    round(sum(retained)  * 1.0 / nullif(sum(activated),0), 4) as retention_rate,
-    round(sum(expanded)  * 1.0 / nullif(sum(retained),0), 4)  as expansion_rate,
-    round(sum(revenue), 2)                               as total_revenue
-from flags
-group by variant
-order by variant
+    period,
+    count(*)                                                  as half_hours,
+    sum(forecast_low)                                         as forecast_low,
+    sum(low_carbon)                                           as actual_low,
+    sum(very_low_carbon)                                      as actual_very_low,
+    round(sum(forecast_low) * 1.0 / count(*), 4)              as forecast_low_rate,
+    round(sum(low_carbon) * 1.0 / count(*), 4)                as actual_low_rate,
+    round(sum(very_low_carbon) * 1.0 / nullif(sum(low_carbon), 0), 4) as very_low_rate_of_low,
+    round(avg(actual_gco2_kwh), 2)                            as mean_actual_gco2_kwh,
+    round(avg(forecast_gco2_kwh), 2)                          as mean_forecast_gco2_kwh
+from ev
+group by period
+order by period

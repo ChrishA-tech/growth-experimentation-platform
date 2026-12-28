@@ -1,0 +1,49 @@
+{
+  "provenance": {
+    "source": "UK Carbon Intensity API (National Grid ESO)",
+    "source_url": "https://api.carbonintensity.org.uk/intensity/2026-11-02T00:00Z/2026-12-28T00:00Z",
+    "retrieved_at_utc": "2026-12-28T02:29:18.127996+00:00",
+    "window_start_utc": "2026-11-02T00:00:00+00:00",
+    "window_end_utc": "2026-12-28T00:00:00+00:00",
+    "split_utc": "2026-11-30T00:00:00+00:00",
+    "expected_half_hours": 2688,
+    "observed_half_hours": 2526,
+    "missing_half_hours_in_source": 162,
+    "design": "observational pre/post split of real half-hourly observations; no randomisation, so no causal claim is made"
+  },
+  "results": {
+    "design": "observational pre/post, no randomisation, no causal claim",
+    "n_pre": 1344,
+    "n_post": 1182,
+    "primary_metric": "share of half hours with actual intensity <= 100 gCO2/kWh",
+    "pre_low_carbon_share": 0.1027,
+    "post_low_carbon_share": 0.3579,
+    "difference_pp": 25.52,
+    "z_score": 15.4,
+    "p_value": "<1e-50",
+    "bootstrap_ci_pp": [
+      22.27,
+      28.64
+    ],
+    "mde_pp_at_80pct_power": 4.79,
+    "baseline_forecast_low_share_pre": 0.119,
+    "baseline_forecast_low_share_post": 0.3333,
+    "mean_actual_pre_gco2_kwh": 173.95,
+    "mean_actual_post_gco2_kwh": 140.07,
+    "intensity_diff_naive_gco2_kwh": -33.88,
+    "intensity_diff_cuped_gco2_kwh": -4.09,
+    "cuped_covariate": "day-ahead forecast intensity (pre-determined)",
+    "cuped_variance_reduction_pct": 93.9,
+    "sequential_monitoring": {
+      "excluded_zero": true,
+      "day_index": 45,
+      "post_observations_at_exclusion": 820,
+      "diff_pp_at_exclusion": 6.56
+    },
+    "error_analysis": {
+      "forecast_mae_gco2_kwh": 10.16,
+      "forecast_bias_gco2_kwh": -0.5,
+      "note": "half hours are autocorrelated, so iid p-values and bootstrap CIs are optimistic; treat them as descriptive, not confirmatory"
+    }
+  }
+}

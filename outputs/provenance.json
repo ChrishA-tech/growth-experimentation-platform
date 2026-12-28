@@ -1,0 +1,12 @@
+{
+  "source": "UK Carbon Intensity API (National Grid ESO)",
+  "source_url": "https://api.carbonintensity.org.uk/intensity/2026-11-02T00:00Z/2026-12-28T00:00Z",
+  "retrieved_at_utc": "2026-12-28T02:29:18.127996+00:00",
+  "window_start_utc": "2026-11-02T00:00:00+00:00",
+  "window_end_utc": "2026-12-28T00:00:00+00:00",
+  "split_utc": "2026-11-30T00:00:00+00:00",
+  "expected_half_hours": 2688,
+  "observed_half_hours": 2526,
+  "missing_half_hours_in_source": 162,
+  "design": "observational pre/post split of real half-hourly observations; no randomisation, so no causal claim is made"
+}

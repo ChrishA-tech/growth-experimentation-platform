@@ -1,35 +1,39 @@
-"""Streamlit growth app: funnel, experiment readout and cohort retention.
+"""Streamlit app: live carbon intensity pre/post readout.
 
-A lightweight stand-in for a Hex / Lovable-style data app. Run:  streamlit run src/app.py
-Reads the JSON the pipeline writes to reports/.
+Reads reports/experiment.json and reports/funnel.json written by the live
+pipeline. Observational comparison only - no causal claim.
+Run: streamlit run src/app.py
 """
 import json
-import os
+from pathlib import Path
+
 import streamlit as st
 
-R = os.path.join(os.path.dirname(os.path.dirname(__file__)), "reports")
+ROOT = Path(__file__).resolve().parent.parent
 
 
-def load(name):
-    with open(os.path.join(R, name)) as f:
+def load(name: str) -> dict:
+    with open(ROOT / "reports" / name, encoding="utf-8") as f:
         return json.load(f)
 
 
-st.set_page_config(page_title="Growth Experimentation", layout="wide")
-st.title("Growth Experimentation Platform")
+st.set_page_config(page_title="Live Carbon Intensity Analysis", layout="wide")
+st.title("Growth Experimentation Platform - live observational readout")
+st.caption("Real UK carbon intensity half hours, pre/post split. Not a randomised "
+           "experiment, so differences are descriptive, not causal.")
 
-exp, fun = load("experiment.json"), load("funnel.json")
+exp = load("experiment.json")["results"]
+fun = load("funnel.json")
 
 c1, c2, c3, c4 = st.columns(4)
-c1.metric("Activation lift", f"+{exp['activation_lift_pp']} pp",
-          help=f"95% CI {exp['bootstrap_ci_pp']} pp")
+c1.metric("Low-carbon share difference", f"{exp['difference_pp']:+.2f} pp",
+          help=f"Bootstrap 95% CI {exp['bootstrap_ci_pp']} pp")
 c2.metric("CUPED variance cut", f"{exp['cuped_variance_reduction_pct']}%")
-c3.metric("Users at sequential stop", f"{exp['msprt_users_at_stop']:,}",
-          delta=f"vs {exp['fixed_horizon_users']:,} fixed-horizon", delta_color="inverse")
-c4.metric("Signup -> paid", f"{fun['overall_rates']['signup_to_paid']*100:.1f}%")
+c3.metric("Mean intensity, pre", f"{exp['mean_actual_pre_gco2_kwh']} gCO2/kWh")
+c4.metric("Mean intensity, post", f"{exp['mean_actual_post_gco2_kwh']} gCO2/kWh")
 
-st.subheader("Funnel by variant")
-st.dataframe({v: d["rates"] for v, d in fun["by_variant"].items()})
+st.subheader("Threshold funnel by period")
+st.dataframe({p: d["rates"] for p, d in fun["by_period"].items()})
 
-st.subheader("Weekly signup cohorts")
-st.dataframe(fun["weekly_cohorts"])
+st.subheader("Weekly live observations")
+st.dataframe(fun["weekly"])
