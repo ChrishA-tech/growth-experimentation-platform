@@ -1,43 +1,41 @@
 # Growth Experimentation Platform
 
-> **Live data, observational design.** Every observation is a real half-hourly
-> UK carbon intensity reading from the UK Carbon Intensity API (National Grid
-> ESO, no key required). The series is split into equal pre and post periods
-> and the experimentation toolkit is applied to that split. This is **not a
-> randomised experiment**, so period differences are descriptive associations
-> and **no causal claim is made**. There is no synthetic user data anywhere in
-> this project.
+**Question:** would these experiment methods give the right answer on real, messy time-series data?
 
-End-to-end analytics stack on live data: **live API ingestion -> Pub/Sub-style
-streaming -> dbt warehouse (DuckDB dev, BigQuery dialect prod) -> threshold
-funnel marts -> an experimentation engine** (power/MDE, two-proportion test,
-bootstrap CI, CUPED, sequential confidence sequence) and a Streamlit app.
+Tested on live Great Britain grid data by assigning real days to two groups at random, 4,000 times, when nothing was changed. A sound 5% test should then raise a false alarm about 5% of the time.
 
-## Live results (retrieved 2026-12-28, window 2026-11-02 to 2026-12-28 UTC)
+| Method | False alarms (should be 5%) | Finds a real 15 gCO2/kWh change |
+|---|---:|---:|
+| half-hour t-test | 73.8% | 96.3% |
+| day t-test | 5.0% | 51.5% |
+| day test + CUPED | 5.3% | 78.3% |
 
-Source: `https://api.carbonintensity.org.uk/intensity/{from}/{to}` - 2,526
-settled half hours observed of 2,688 expected (162 missing in the source
-itself, recorded in `outputs/provenance.json`, never imputed). Full numbers
-with provenance in `outputs/results.json`.
+- **Counting half hours as independent is badly wrong.** Readings within a day are alike, so the common shortcut "finds" an effect in 74% of tests where there is none.
+- **Testing by day, the unit that was randomised, fixes it.**
+- **CUPED keeps false alarms at 5% and finds more real changes**, from 52% to 78%. It adjusts for the day before, which is fixed before assignment, and removes 49% of the variance.
 
-| Area | Result |
-|---|---|
-| **Low-carbon share** (actual <= 100 gCO2/kWh) | pre **10.27%** (n=1,344) -> post **35.79%** (n=1,182), difference **+25.52 pp**, bootstrap 95% CI **22.27 to 28.64 pp** |
-| **Baseline beside it** | forecast low-carbon share pre **11.90%** -> post **33.33%**, so most of the shift was already in the day-ahead forecast |
-| **Design sensitivity** | minimum detectable effect **4.79 pp** at 80% power for this sample size |
-| **Mean intensity** | pre **173.95** -> post **140.07 gCO2/kWh**, naive difference **-33.88** |
-| **CUPED** (covariate: day-ahead forecast intensity) | adjusted difference **-4.09 gCO2/kWh**, **93.9%** variance reduction - the forecast explains most of the period shift |
-| **Sequential monitoring** | always-valid confidence sequence first excluded zero at post observation **820** (day index 45) |
-| **Forecast error analysis** | MAE **10.16 gCO2/kWh**, bias **-0.50 gCO2/kWh** |
-| **Threshold funnel** | forecast low **21.93%** - actual low **22.21%** - very low (<= 50) **4.83%** of all half hours |
-| **Warehouse** | dbt build **9/9 pass** (2 models + 7 data tests) on DuckDB |
+173 days, retrieved 2026-12-28. The 15 gCO2/kWh change is added by the test, so its size is known. Full output: [`outputs/placebo.json`](outputs/placebo.json).
 
-Error analysis that matters: half hours are autocorrelated, so the iid
-p-value and bootstrap CI are optimistic and are reported as descriptive, not
-confirmatory. The CUPED result is the honest headline - once the
-pre-determined forecast is accounted for, the residual period difference is
-small. That is exactly the discipline CUPED is meant to enforce, shown here
-on real observations instead of generated users.
+## A before-and-after comparison, and why it proves little
+
+The pipeline also compares two real 28-day periods, 2 to 29 November and 30 November to 27 December 2026. **This is not an experiment**, so it shows no cause.
+
+| Measure | First period | Second period | Difference |
+|---|---:|---:|---|
+| Half hours at or below 100 gCO2/kWh | 10.3% | 35.8% | +25.5 points (95% CI over days 10.4 to 40.9) |
+| Mean intensity, gCO2/kWh | 173.95 | 140.07 | -33.88 (95% CI over days -64.8 to -2.4) |
+| After allowing for the stored forecast | | | -4.34 |
+
+Source: `https://api.carbonintensity.org.uk/intensity/{from}/{to}`, 2,526 of 2,688 half hours. The 162 missing at source are recorded, never filled in. dbt build passes 9 of 9 on DuckDB; the SQL is written for BigQuery but has not been run there.
+
+## Correction, 28 Dec 2026
+
+An earlier version of this page made four claims that did not hold:
+
+- It called the API's forecast "day-ahead". The API overwrites forecasts as they are revised, so it is the last revision.
+- It called the before-and-after adjustment CUPED. CUPED needs a covariate that the groups share by design. The adjustment is still shown, without that name.
+- Its interval (22 to 29 points) treated half hours as independent. Resampling days gives 10 to 41.
+- It reported an "always-valid" sequential result, which assumed independent readings and a known baseline. That has been removed.
 
 ## Pipeline
 
@@ -47,7 +45,8 @@ src/generate_events.py   # legacy CI entry point, now runs the live fetch
 src/streaming.py         # Pub/Sub-style topic -> subscription -> JSONL landing
 dbt/                     # stg_events -> funnel_by_variant (period funnel, legacy filename)
 src/funnel.py            # threshold funnel by period -> reports/funnel.json
-src/experiment.py        # power/MDE, two-proportion, bootstrap, CUPED, sequential
+src/experiment.py        # before-and-after comparison, intervals over days
+src/placebo.py           # randomised false-alarm and power check, CUPED
 src/app.py               # Streamlit readout
 outputs/results.json     # live results with source and retrieval time
 outputs/provenance.json  # source URL, window, missing half hours
@@ -57,7 +56,7 @@ outputs/provenance.json  # source URL, window, missing half hours
 
 ```bash
 pip install -r requirements.txt
-python src/generate_events.py && python src/funnel.py && python src/experiment.py
+python src/generate_events.py && python src/funnel.py && python src/experiment.py && python src/placebo.py
 python src/streaming.py
 cd dbt && dbt build --profiles-dir .
 pytest -q
@@ -71,5 +70,5 @@ source and no synthetic substitute.
 ## Stack
 
 Python (pandas, NumPy, SciPy) - **SQL / dbt** - DuckDB (dev) / BigQuery
-(dialect, prod target) - **Pub/Sub-style streaming** - power analysis - CUPED -
-sequential testing - bootstrap inference - Streamlit - GitHub Actions CI.
+(dialect, prod target) - Pub/Sub-style streaming - CUPED - randomised placebo
+tests - power analysis - day-level bootstrap - Streamlit - GitHub Actions CI.

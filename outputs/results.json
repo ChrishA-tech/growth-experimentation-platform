@@ -2,7 +2,7 @@
   "provenance": {
     "source": "UK Carbon Intensity API (National Grid ESO)",
     "source_url": "https://api.carbonintensity.org.uk/intensity/2026-11-02T00:00Z/2026-12-28T00:00Z",
-    "retrieved_at_utc": "2026-12-28T02:29:18.127996+00:00",
+    "retrieved_at_utc": "2026-12-28T14:49:53.688021+00:00",
     "window_start_utc": "2026-11-02T00:00:00+00:00",
     "window_end_utc": "2026-12-28T00:00:00+00:00",
     "split_utc": "2026-11-30T00:00:00+00:00",
@@ -19,31 +19,26 @@
     "pre_low_carbon_share": 0.1027,
     "post_low_carbon_share": 0.3579,
     "difference_pp": 25.52,
-    "z_score": 15.4,
-    "p_value": "<1e-50",
-    "bootstrap_ci_pp": [
-      22.27,
-      28.64
+    "day_bootstrap_ci_pp": [
+      10.45,
+      40.94
     ],
-    "mde_pp_at_80pct_power": 4.79,
     "baseline_forecast_low_share_pre": 0.119,
     "baseline_forecast_low_share_post": 0.3333,
     "mean_actual_pre_gco2_kwh": 173.95,
     "mean_actual_post_gco2_kwh": 140.07,
+    "mean_difference_day_bootstrap_ci": [
+      -64.79,
+      -2.38
+    ],
     "intensity_diff_naive_gco2_kwh": -33.88,
-    "intensity_diff_cuped_gco2_kwh": -4.09,
-    "cuped_covariate": "day-ahead forecast intensity (pre-determined)",
-    "cuped_variance_reduction_pct": 93.9,
-    "sequential_monitoring": {
-      "excluded_zero": true,
-      "day_index": 45,
-      "post_observations_at_exclusion": 820,
-      "diff_pp_at_exclusion": 6.56
-    },
+    "intensity_diff_forecast_adjusted_gco2_kwh": -4.34,
+    "forecast_kind": "stored forecast, last revision; not a day-ahead forecast",
+    "variance_explained_by_forecast_within_periods_pct": 93.6,
     "error_analysis": {
-      "forecast_mae_gco2_kwh": 10.16,
-      "forecast_bias_gco2_kwh": -0.5,
-      "note": "half hours are autocorrelated, so iid p-values and bootstrap CIs are optimistic; treat them as descriptive, not confirmatory"
+      "forecast_mae_gco2_kwh": 10.17,
+      "forecast_bias_gco2_kwh": -0.49,
+      "note": "the stored forecast is revised close to delivery, so this error is smaller than a day-ahead error"
     }
   }
 }

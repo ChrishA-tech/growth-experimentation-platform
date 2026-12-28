@@ -1,0 +1,23 @@
+{
+  "source": "https://api.carbonintensity.org.uk/intensity/2026-06-29T00:00Z/2026-12-28T00:00Z",
+  "retrieved_at_utc": "2026-12-28T14:49:55+00:00",
+  "days": 173,
+  "random_assignments": 4000,
+  "added_effect_gco2_kwh": -15.0,
+  "methods": {
+    "half-hour t-test": {
+      "false_alarm_pct": 73.8,
+      "power_pct": 96.3
+    },
+    "day t-test": {
+      "false_alarm_pct": 5.0,
+      "power_pct": 51.5
+    },
+    "day test + CUPED": {
+      "false_alarm_pct": 5.3,
+      "power_pct": 78.3
+    }
+  },
+  "variance_removed_by_cuped_pct": 49.0,
+  "day_to_day_correlation": 0.7
+}
